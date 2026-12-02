@@ -1,6 +1,7 @@
 
 # CheckStyle-IDEA Changelog
 
+* **26.20.0** New: Added Checkstyle 14.5.0.
 * **26.20.0** New: Added Checkstyle 14.4.0.
 * **26.20.0** Changed: Removed a startup step that tried to silence Checkstyle parse-error logging through the log4j shim, which does nothing and is scheduled for removal from the platform.
 * **26.20.0** Changed: Now built against IDEA 2026.1.5 (was 2025.1.7.2). IDEA 2025.3 and earlier are no longer supported.
