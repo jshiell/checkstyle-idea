@@ -158,7 +158,10 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
         if (event.lineNumber == 0) {
             return Position.at(0);
         } else if (event.lineNumber <= lineLengthCache.size()) {
-            return Position.at(lineLengthCache.get(event.lineNumber - 1) + event.columnNumber - 1);
+            final int lineStart = lineLengthCache.get(event.lineNumber - 1);
+            final boolean afterEndOfLine = event.columnNumber == 0
+                    && lineStart < text.length && Character.isWhitespace(text[lineStart]);
+            return Position.at(lineStart + event.columnNumber - 1, afterEndOfLine);
         } else {
             return searchFromEndOfCachedData(lineLengthCache, event, text);
         }

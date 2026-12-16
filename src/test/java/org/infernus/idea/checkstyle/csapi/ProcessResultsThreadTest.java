@@ -253,6 +253,22 @@ public class ProcessResultsThreadTest {
         assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(newLine, 2, 1))));
     }
 
+    @Test
+    public void columnZeroOfAnAlreadyCachedLineIsAnchoredAfterTheEndOfThePreviousLine() {
+        PsiFile file = aFileContaining("foo\n  bar");
+        PsiElement indentation = anElementAt(file, 4);
+        PsiElement previousLineBreak = anElementAt(file, 3);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file),
+                Arrays.asList(anIssueAt(2, 1), anIssueAt(2, 0)));
+        underTest.run();
+
+        Problem afterEndOfPreviousLine = new Problem(previousLineBreak, "aMessage", SeverityLevel.Error, 2, 0,
+                "com.checkstyle.rules.aCheck", true, false);
+        assertThat(underTest.getProblems(),
+                hasEntry(file, Arrays.asList(aProblemAt(indentation, 2, 1), afterEndOfPreviousLine)));
+    }
+
     private PsiFile aFileContaining(final String text) {
         PsiFile file = mock(PsiFile.class);
         when(file.textToCharArray()).thenReturn(text.toCharArray());
