@@ -93,3 +93,6 @@ Final check: `./gradlew build`, `./gradlew xTest`. Not covered by tests: the car
 None. Only the changelog and change notes are new text; the result tree still shows Checkstyle's column.
 
 ## Deviations
+
+- Cycle 7 (`e57e0f09`): the red was a compile failure (the test dropped the constructor's `module` argument at the same
+  time), not the five assertions failing on 8.
