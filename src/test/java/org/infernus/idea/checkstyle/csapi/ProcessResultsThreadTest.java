@@ -210,6 +210,49 @@ public class ProcessResultsThreadTest {
         assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(tab, 2, 2))));
     }
 
+    @Test
+    public void aLineNumberPastTheLastLineIsAnchoredOnTheLastCharacter() {
+        PsiFile file = aFileContaining("foo\nbar");
+        PsiElement lastCharacter = anElementAt(file, 6);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(5, 1)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(lastCharacter, 5, 1))));
+    }
+
+    @Test
+    public void columnZeroOfTheFirstLineIsAProblemOnTheFile() {
+        PsiFile file = aFileContaining("foo");
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(1, 0)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(file, 1, 0))));
+    }
+
+    @Test
+    public void aLoneCarriageReturnEndsALine() {
+        PsiFile file = aFileContaining("foo\rbar");
+        PsiElement expectedElement = anElementAt(file, 5);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 2)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(expectedElement, 2, 2))));
+    }
+
+    @Test
+    public void theLineAfterATrailingNewLineIsAnchoredOnThatNewLine() {
+        PsiFile file = aFileContaining("foo\n");
+        PsiElement newLine = anElementAt(file, 3);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 1)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(newLine, 2, 1))));
+    }
+
     private PsiFile aFileContaining(final String text) {
         PsiFile file = mock(PsiFile.class);
         when(file.textToCharArray()).thenReturn(text.toCharArray());
