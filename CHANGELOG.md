@@ -2,6 +2,7 @@
 # CheckStyle-IDEA Changelog
 
 * **26.21.1** Fixed: A problem reported just past the end of a line (e.g. by SummaryJavadoc) is now shown on that line instead of at the end of the file (#715).
+* **26.21.1** Fixed: Problems in files containing tabs are now highlighted in the right place, using Checkstyle's own tab width (TreeWalker's, else Checker's, else 8) rather than the IDE's Java tab size, and clicking a result moves the caret to the highlighted code.
 * **26.21.0** New: Added Checkstyle 14.5.0.
 * **26.20.0** New: Added Checkstyle 14.4.0.
 * **26.20.0** Changed: Removed a startup step that tried to silence Checkstyle parse-error logging through the log4j shim, which does nothing and is scheduled for removal from the platform.
