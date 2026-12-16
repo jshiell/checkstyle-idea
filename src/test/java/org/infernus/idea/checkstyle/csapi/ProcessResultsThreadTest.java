@@ -188,6 +188,17 @@ public class ProcessResultsThreadTest {
         assertThat(underTest.getProblems(), hasEntry(file, singletonList(expectedProblem)));
     }
 
+    @Test
+    public void aTabAdvancesToTheNextTabStop() {
+        PsiFile file = aFileContaining("x\na\tb");
+        PsiElement afterTab = anElementAt(file, 4);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 5)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(afterTab, 2, 5))));
+    }
+
     private PsiFile aFileContaining(final String text) {
         PsiFile file = mock(PsiFile.class);
         when(file.textToCharArray()).thenReturn(text.toCharArray());

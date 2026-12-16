@@ -190,7 +190,7 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
                     break; // the column is past the end of its line: anchor on that line's break
                 }
             } else if (character == '\t') {
-                column += tabWidth;
+                column = (column / tabWidth + 1) * tabWidth;
                 ++offset;
             } else {
                 ++column;
