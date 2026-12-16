@@ -91,6 +91,30 @@ public class ConfigurationsTest {
 
 
     @Test
+    public void checkerTabWidthIsUsedWhenTreeWalkerHasNone() throws IOException {
+        final Configuration config = ConfigurationBuilder.checker().withAttribute("tabWidth", "5")
+                .withChild(ConfigurationBuilder.config("TreeWalker")).build();
+        assertEquals(5, createClassUnderTest(config).tabWidth());
+    }
+
+
+    @Test
+    public void treeWalkerTabWidthOverridesCheckerTabWidth() throws IOException {
+        final Configuration config = ConfigurationBuilder.checker().withAttribute("tabWidth", "5")
+                .withChild(ConfigurationBuilder.config("TreeWalker").withAttribute("tabWidth", "7")).build();
+        assertEquals(7, createClassUnderTest(config).tabWidth());
+    }
+
+
+    @Test
+    public void anUnparseableTreeWalkerTabWidthFallsBackToCheckerTabWidth() throws IOException {
+        final Configuration config = ConfigurationBuilder.checker().withAttribute("tabWidth", "5")
+                .withChild(ConfigurationBuilder.config("TreeWalker").withAttribute("tabWidth", "dd")).build();
+        assertEquals(5, createClassUnderTest(config).tabWidth());
+    }
+
+
+    @Test
     public void testBaseDir() throws IOException {
         final Configuration config = ConfigurationBuilder.checker().withChild(
                 ConfigurationBuilder.config("TreeWalker").withAttribute("tabWidth", "7")).build();

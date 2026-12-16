@@ -27,13 +27,15 @@ public class Configurations implements TabWidthAndBaseDirProvider {
         this.rootElement = rootElement;
     }
 
+    // as Checkstyle does: TreeWalker's tabWidth, else Checker's (the root element)
     public int tabWidth() {
+        final int checkerTabWidth = intValueOrDefault(getPropertyOrNull(rootElement, "tabWidth"), defaultTabSize());
         for (final Configuration currentChild : rootElement.getChildren()) {
             if (TREE_WALKER_ELEMENT.equals(currentChild.getName())) {
-                return intValueOrDefault(getPropertyOrNull(currentChild, "tabWidth"), defaultTabSize());
+                return intValueOrDefault(getPropertyOrNull(currentChild, "tabWidth"), checkerTabWidth);
             }
         }
-        return defaultTabSize();
+        return checkerTabWidth;
     }
 
     private int defaultTabSize() {
