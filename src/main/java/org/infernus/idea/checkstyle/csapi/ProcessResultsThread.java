@@ -197,7 +197,9 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
                 ++offset;
             }
 
-            if (event.lineNumber == line && event.columnNumber == column) {
+            // a column inside a tab's expansion is passed over rather than landed on
+            final boolean reachedColumn = event.columnNumber == 0 ? column == 0 : column >= event.columnNumber;
+            if (event.lineNumber == line && reachedColumn) {
                 if (column == 0 && Character.isWhitespace(nextChar)) {
                     afterEndOfLine = true;
                 }

@@ -199,6 +199,17 @@ public class ProcessResultsThreadTest {
         assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(afterTab, 2, 5))));
     }
 
+    @Test
+    public void aColumnInsideATabIsAnchoredOnTheTab() {
+        PsiFile file = aFileContaining("x\na\tb");
+        PsiElement tab = anElementAt(file, 3);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 2)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(tab, 2, 2))));
+    }
+
     private PsiFile aFileContaining(final String text) {
         PsiFile file = mock(PsiFile.class);
         when(file.textToCharArray()).thenReturn(text.toCharArray());
