@@ -269,6 +269,34 @@ public class ProcessResultsThreadTest {
                 hasEntry(file, Arrays.asList(aProblemAt(indentation, 2, 1), afterEndOfPreviousLine)));
     }
 
+    @Test
+    public void tabsOnAnAlreadyCachedLineAdvanceToTheNextTabStop() {
+        PsiFile file = aFileContaining("foo\n\tbar\nx");
+        PsiElement laterLine = anElementAt(file, 9);
+        PsiElement afterTab = anElementAt(file, 5);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file),
+                Arrays.asList(anIssueAt(3, 1), anIssueAt(2, 5)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(),
+                hasEntry(file, Arrays.asList(aProblemAt(laterLine, 3, 1), aProblemAt(afterTab, 2, 5))));
+    }
+
+    @Test
+    public void aColumnFarPastAnAlreadyCachedLineStaysOnThatLine() {
+        PsiFile file = aFileContaining("foo\n\tbar\nx");
+        PsiElement laterLine = anElementAt(file, 9);
+        PsiElement lineBreak = anElementAt(file, 8);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file),
+                Arrays.asList(anIssueAt(3, 1), anIssueAt(2, 20)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(),
+                hasEntry(file, Arrays.asList(aProblemAt(laterLine, 3, 1), aProblemAt(lineBreak, 2, 20))));
+    }
+
     private PsiFile aFileContaining(final String text) {
         PsiFile file = mock(PsiFile.class);
         when(file.textToCharArray()).thenReturn(text.toCharArray());

@@ -69,7 +69,7 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
 
     @Override
     public void run() {
-        final Map<PsiFile, List<Integer>> lineLengthCachesByFile = new HashMap<>();
+        final Map<PsiFile, List<Integer>> lineStartCachesByFile = new HashMap<>();
 
         for (final Issue event : errors) {
             final PsiFile psiFile = fileNamesToPsiFiles.get(filenameFrom(event));
@@ -78,17 +78,17 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
                 continue;
             }
 
-            List<Integer> lineLengthCache = lineLengthCachesByFile.get(psiFile);
-            if (lineLengthCache == null) {
+            List<Integer> lineStartCache = lineStartCachesByFile.get(psiFile);
+            if (lineStartCache == null) {
                 // we cache the offset of each line as it is created, so as to
                 // avoid retreating ground we've already covered.
-                lineLengthCache = new ArrayList<>();
-                lineLengthCache.add(0); // line 1 is offset 0
+                lineStartCache = new ArrayList<>();
+                lineStartCache.add(0); // line 1 is offset 0
 
-                lineLengthCachesByFile.put(psiFile, lineLengthCache);
+                lineStartCachesByFile.put(psiFile, lineStartCache);
             }
 
-            processEvent(psiFile, lineLengthCache, event);
+            processEvent(psiFile, lineStartCache, event);
         }
     }
 
@@ -115,12 +115,12 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
         return path;
     }
 
-    private void processEvent(final PsiFile psiFile, final List<Integer> lineLengthCache, final Issue event) {
+    private void processEvent(final PsiFile psiFile, final List<Integer> lineStartCache, final Issue event) {
         if (additionalChecksFail(psiFile, event)) {
             return;
         }
 
-        final Position position = findPosition(lineLengthCache, event, psiFile.textToCharArray());
+        final Position position = findPosition(lineStartCache, event, psiFile.textToCharArray());
         final PsiElement victim = position.element(psiFile);
 
         if (victim != null) {
@@ -154,71 +154,54 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
     }
 
     @NotNull
-    private Position findPosition(final List<Integer> lineLengthCache, final Issue event, final char[] text) {
+    private Position findPosition(final List<Integer> lineStartCache, final Issue event, final char[] text) {
         if (event.lineNumber == 0) {
             return Position.at(0);
-        } else if (event.lineNumber <= lineLengthCache.size()) {
-            final int lineStart = lineLengthCache.get(event.lineNumber - 1);
-            final boolean afterEndOfLine = event.columnNumber == 0
-                    && lineStart < text.length && Character.isWhitespace(text[lineStart]);
-            return Position.at(lineStart + event.columnNumber - 1, afterEndOfLine);
-        } else {
-            return searchFromEndOfCachedData(lineLengthCache, event, text);
         }
+
+        final OptionalInt lineStart = lineStart(lineStartCache, event.lineNumber, text);
+        if (lineStart.isEmpty()) {
+            return Position.at(text.length - 1); // no such line: anchor on the end of the file
+        }
+        return positionInLine(lineStart.getAsInt(), event.columnNumber, text);
     }
 
-    @NotNull
-    private Position searchFromEndOfCachedData(final List<Integer> lineLengthCache,
-                                               final Issue event,
-                                               final char[] text) {
-        final Position position;
-        int offset = lineLengthCache.getLast();
-        boolean afterEndOfLine = false;
-        int line = lineLengthCache.size();
+    private OptionalInt lineStart(final List<Integer> lineStartCache, final int line, final char[] text) {
+        for (int i = lineStartCache.getLast(); lineStartCache.size() < line && i < text.length; ++i) {
+            if (isLineBreak(text, i)) {
+                lineStartCache.add(i + 1);
+            }
+        }
+        return line <= lineStartCache.size() ? OptionalInt.of(lineStartCache.get(line - 1)) : OptionalInt.empty();
+    }
+
+    /**
+     * Find a Checkstyle column, which is 1-based with tabs expanded to the next tab stop.
+     * Column 0 is the end of the previous line.
+     */
+    private Position positionInLine(final int lineStart, final int targetColumn, final char[] text) {
+        if (targetColumn == 0) {
+            final boolean afterEndOfLine = lineStart < text.length && Character.isWhitespace(text[lineStart]);
+            return Position.at(lineStart - 1, afterEndOfLine);
+        }
 
         int column = 0;
-        for (int i = offset; i < text.length; ++i) {
-            final char character = text[i];
-
-            // for linefeeds we need to handle CR, LF and CRLF,
-            // hence we accept either and only trigger a new
-            // line on the LF of CRLF.
-            final char nextChar = nextCharacter(text, i);
-            if (character == '\n' || character == '\r' && nextChar != '\n') {
-                ++line;
-                ++offset;
-                lineLengthCache.add(offset);
-                column = 0;
-                if (line > event.lineNumber) {
-                    break; // the column is past the end of its line: anchor on that line's break
-                }
-            } else if (character == '\t') {
-                column = (column / tabWidth + 1) * tabWidth;
-                ++offset;
-            } else {
-                ++column;
-                ++offset;
+        int offset = lineStart;
+        while (offset < text.length && !isLineBreak(text, offset)) {
+            column = text[offset] == '\t' ? (column / tabWidth + 1) * tabWidth : column + 1;
+            if (column >= targetColumn) {
+                return Position.at(offset);
             }
-
-            // a column inside a tab's expansion is passed over rather than landed on
-            final boolean reachedColumn = event.columnNumber == 0 ? column == 0 : column >= event.columnNumber;
-            if (event.lineNumber == line && reachedColumn) {
-                if (column == 0 && Character.isWhitespace(nextChar)) {
-                    afterEndOfLine = true;
-                }
-                break;
-            }
+            ++offset;
         }
-
-        position = Position.at(offset - 1, afterEndOfLine);
-        return position;
+        // the column is past the end of its line: anchor on the line's break, or the end of the file
+        return Position.at(Math.min(offset, text.length - 1));
     }
 
-    private char nextCharacter(final char[] text, final int i) {
-        if ((i + 1) < text.length) {
-            return text[i + 1];
-        }
-        return '\0';
+    // CR, LF and CRLF all end lines, so only the LF of a CRLF counts
+    private boolean isLineBreak(final char[] text, final int i) {
+        return text[i] == '\n'
+                || text[i] == '\r' && (i + 1 == text.length || text[i + 1] != '\n');
     }
 
 
