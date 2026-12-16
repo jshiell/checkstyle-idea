@@ -2,14 +2,15 @@ package org.infernus.idea.checkstyle.toolwindow;
 
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ModalityState;
+import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.editor.Editor;
-import com.intellij.openapi.editor.LogicalPosition;
 import com.intellij.openapi.editor.ScrollType;
 import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.TextEditor;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.psi.PsiElement;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -102,14 +103,27 @@ public class ResultTreeNavigator {
         ApplicationManager.getApplication().invokeLater(() -> {
             final FileEditor[] editor = fileEditorManager.openFile(virtualFile, focusEditor);
             if (editor.length > 0 && editor[0] instanceof TextEditor) {
-                final LogicalPosition problemPos = new LogicalPosition(
-                        Math.max(nodeInfo.getProblem().line() - 1, 0),
-                        Math.max(nodeInfo.getProblem().column(), 0));
                 final Editor textEditor = ((TextEditor) editor[0]).getEditor();
-                textEditor.getCaretModel().moveToLogicalPosition(problemPos);
+                textEditor.getCaretModel().moveToOffset(caretOffset(nodeInfo.getProblem().target(),
+                        nodeInfo.getProblem().line(), textEditor.getDocument()));
                 textEditor.getScrollingModel().scrollToCaret(ScrollType.CENTER);
             }
         }, ModalityState.nonModal());
+    }
+
+    /**
+     * The caret goes to the highlighted element, but never above the problem's line: an element such as the
+     * whitespace indenting a line starts on the line before.
+     */
+    static int caretOffset(@NotNull final PsiElement target, final int line, @NotNull final Document document) {
+        if (document.getLineCount() == 0) {
+            return 0;
+        }
+        final int lineStart = document.getLineStartOffset(Math.clamp(line - 1, 0, document.getLineCount() - 1));
+        final int offset = target.isValid()
+                ? Math.max(target.getTextRange().getStartOffset(), lineStart)
+                : lineStart;
+        return Math.min(offset, document.getTextLength());
     }
 
     @Nullable
