@@ -186,6 +186,9 @@ public class ProcessResultsThread implements ThrowableRunnable<RuntimeException>
                 ++offset;
                 lineLengthCache.add(offset);
                 column = 0;
+                if (line > event.lineNumber) {
+                    break; // the column is past the end of its line: anchor on that line's break
+                }
             } else if (character == '\t') {
                 column += tabWidth;
                 ++offset;

@@ -103,6 +103,38 @@ public class ProcessResultsThreadTest {
         assertThat(underTest.getProblems(), hasEntry(psiFile, singletonList(expectedProblem)));
     }
 
+    @Test
+    public void columnPastEndOfAnUncachedLineIsAnchoredOnThatLinesBreak() {
+        PsiFile file = aFileContaining("foo\n    /**\nbar\n");
+        PsiElement lineBreak = anElementAt(file, 11);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 8)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(lineBreak, 2, 8))));
+    }
+
+    private PsiFile aFileContaining(final String text) {
+        PsiFile file = mock(PsiFile.class);
+        when(file.textToCharArray()).thenReturn(text.toCharArray());
+        return file;
+    }
+
+    private PsiElement anElementAt(final PsiFile file, final int offset) {
+        PsiElement element = mock(PsiElement.class);
+        when(file.findElementAt(offset)).thenReturn(element);
+        return element;
+    }
+
+    private Issue anIssueAt(final int line, final int column) {
+        return new Issue("aFileName", line, column, "aMessage", SeverityLevel.Error, "com.checkstyle.rules.aCheck");
+    }
+
+    private Problem aProblemAt(final PsiElement element, final int line, final int column) {
+        return new Problem(element, "aMessage", SeverityLevel.Error, line, column,
+                "com.checkstyle.rules.aCheck", false, false);
+    }
+
     private ProcessResultsThread underTest(final Map<String, PsiFile> fileNamesToPsiFiles, final List<Issue> events) {
         return new ProcessResultsThread(
                 false, Collections.emptyList(), 4, Optional.empty(), events, fileNamesToPsiFiles);
