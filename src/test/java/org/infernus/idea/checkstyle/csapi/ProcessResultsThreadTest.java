@@ -114,6 +114,80 @@ public class ProcessResultsThreadTest {
         assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(lineBreak, 2, 8))));
     }
 
+    @Test
+    public void anAlreadyCachedLineGivesTheSameAnchor() {
+        PsiFile file = aFileContaining("foo\n    /**\nbar\n");
+        PsiElement laterLine = anElementAt(file, 12);
+        PsiElement lineBreak = anElementAt(file, 11);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file),
+                Arrays.asList(anIssueAt(3, 1), anIssueAt(2, 8)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(),
+                hasEntry(file, Arrays.asList(aProblemAt(laterLine, 3, 1), aProblemAt(lineBreak, 2, 8))));
+    }
+
+    @Test
+    public void columnPastEndOfATabIndentedLineIsAnchoredOnThatLinesBreak() {
+        PsiFile file = aFileContaining("foo\n\t/**\nbar\n");
+        PsiElement lineBreak = anElementAt(file, 8);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 8)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(lineBreak, 2, 8))));
+    }
+
+    @Test
+    public void linesCachedBeforeStoppingEarlyRemainCorrect() {
+        PsiFile file = aFileContaining("foo\n    /**\nbar\nbaz");
+        PsiElement lineBreak = anElementAt(file, 11);
+        PsiElement lastLine = anElementAt(file, 16);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file),
+                Arrays.asList(anIssueAt(2, 8), anIssueAt(4, 1)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(),
+                hasEntry(file, Arrays.asList(aProblemAt(lineBreak, 2, 8), aProblemAt(lastLine, 4, 1))));
+    }
+
+    @Test
+    public void columnPastEndOfTheLastLineIsAnchoredOnItsLastCharacter() {
+        PsiFile file = aFileContaining("foo\n    /**");
+        PsiElement lastCharacter = anElementAt(file, 10);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 8)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(lastCharacter, 2, 8))));
+    }
+
+    @Test
+    public void columnPastEndOfACrLfLineIsAnchoredOnTheCarriageReturn() {
+        PsiFile file = aFileContaining("foo\r\n    /**\r\nbar");
+        PsiElement carriageReturn = anElementAt(file, 12);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 8)));
+        underTest.run();
+
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(aProblemAt(carriageReturn, 2, 8))));
+    }
+
+    @Test
+    public void columnZeroIsAnchoredAfterTheEndOfThePreviousLine() {
+        PsiFile file = aFileContaining("foo\n  bar");
+        PsiElement previousLineBreak = anElementAt(file, 3);
+
+        ProcessResultsThread underTest = underTest(Map.of("aFileName", file), singletonList(anIssueAt(2, 0)));
+        underTest.run();
+
+        Problem expectedProblem = new Problem(previousLineBreak, "aMessage", SeverityLevel.Error, 2, 0,
+                "com.checkstyle.rules.aCheck", true, false);
+        assertThat(underTest.getProblems(), hasEntry(file, singletonList(expectedProblem)));
+    }
+
     private PsiFile aFileContaining(final String text) {
         PsiFile file = mock(PsiFile.class);
         when(file.textToCharArray()).thenReturn(text.toCharArray());
