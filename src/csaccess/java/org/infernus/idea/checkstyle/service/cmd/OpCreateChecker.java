@@ -60,7 +60,7 @@ public class OpCreateChecker
         CheckerWithConfig cwc = new CheckerWithConfig(checker, csConfig);
         final TabWidthAndBaseDirProvider configs = configurations != null
                 ? configurations
-                : new Configurations(module, csConfig);
+                : new Configurations(csConfig);
         return new CheckStyleChecker(cwc, configs.tabWidth(), configs.baseDir(),
                 checkstyleProjectService.getCheckstyleInstance(), location.getNamedScope());
     }
