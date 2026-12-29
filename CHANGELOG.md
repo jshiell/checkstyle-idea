@@ -1,6 +1,8 @@
 
 # CheckStyle-IDEA Changelog
 
+* **26.22.0** New: Added Checkstyle 14.6.0.
+* **26.22.0** Changed: Checkstyle 14.6.0 no longer loads a DTD over the network unless `-Dcheckstyle.enableExternalDtdLoad=true` is set.
 * **26.21.1** Fixed: A problem reported just past the end of a line (e.g. by SummaryJavadoc) is now shown on that line instead of at the end of the file (#715).
 * **26.21.1** Fixed: Problems in files containing tabs are now highlighted in the right place, using Checkstyle's own tab width (TreeWalker's, else Checker's, else 8) rather than the IDE's Java tab size, and clicking a result moves the caret to the highlighted code.
 * **26.21.0** New: Added Checkstyle 14.5.0.
