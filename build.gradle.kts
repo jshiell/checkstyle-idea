@@ -20,7 +20,7 @@ plugins {
     id("org.infernus.idea.checkstyle.build")
 }
 
-version = "26.21.1"
+version = "26.22.0"
 
 intellijPlatform {
     pluginConfiguration {
