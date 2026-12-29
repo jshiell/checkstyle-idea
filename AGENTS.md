@@ -126,6 +126,15 @@ assertion you meant to check — catch it explicitly inside the thread's `Runnab
 bug. After changing a test or the code it exercises for a race, ordering, or polling issue, rerun that test
 10x on its own before trusting it, in addition to the full-suite run already required before committing.
 
+**Known issue: Maven import tests fail inside the `nono` sandbox (diagnosed 2026-12-29):** `/Users` and
+`/Users/<user>` cannot be listed there, so IntelliJ's VFS treats the home folder as deleted and the Maven import
+never finishes. Three `MavenCheckstyleConfiguratorTest` tests (`[with Maven-bundled and model-4.0.0]`) fail:
+`afterImportImportSettingsFromMavenIsEnabledUpdatesConfigLocations` and the two `...CustomMavenProperty...`
+ones. Results alternate between runs because Gradle runs previously failed classes first: the class passes when it
+runs alone or before other platform tests, and fails after one. Delete `build/test-results` to reproduce; a green
+run after a red one proves nothing. Run the full gate in a terminal outside `nono`. Do not suggest granting read on
+the home folder: the grant is recursive and exposes credentials.
+
 **Services:** Registered in `plugin.xml`, accessed via `project.getService(...)`. Key: `CheckstyleProjectService`, `StaticScanner`.
 
 **Using a class from a v2 content module:** classes that live only in `lib/modules/*.jar` (e.g.
