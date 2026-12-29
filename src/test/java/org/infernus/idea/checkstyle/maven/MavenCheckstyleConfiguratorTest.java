@@ -66,14 +66,14 @@ public class MavenCheckstyleConfiguratorTest extends MavenMultiVersionImportingT
         final var configurationLocationFactory = getProject().getService(
             ConfigurationLocationFactory.class);
         assertOrderedEquals(
+            pluginConfigurationManager.getCurrent().getLocations(),
             List.of(configurationLocationFactory.create(BundledConfig.SUN_CHECKS, getProject()),
                 configurationLocationFactory.create(BundledConfig.GOOGLE_CHECKS, getProject()),
                 configurationLocationFactory.create(getProject(), "maven-config-location",
                     ConfigurationType.PROJECT_RELATIVE, configPath.toString(),
-                    "Maven Config Location", NamedScopeHelper.getDefaultScope(getProject()))),
-            pluginConfigurationManager.getCurrent().getLocations());
-        assertOrderedEquals(List.of("maven-config-location"),
-            pluginConfigurationManager.getCurrent().getActiveLocationIds());
+                    "Maven Config Location", NamedScopeHelper.getDefaultScope(getProject()))));
+        assertOrderedEquals(pluginConfigurationManager.getCurrent().getActiveLocationIds(),
+            List.of("maven-config-location"));
     }
 
     @Test
