@@ -33,7 +33,7 @@ class PluginConfigurationManagerTest {
         when(project.getService(ProjectConfigurationState.class)).thenReturn(projectConfigurationState);
         when(project.getService(ConfigurationLocationFactory.class)).thenReturn(new ConfigurationLocationFactory());
         doNothing().when(projectConfigurationState).setCurrentConfig(any(PluginConfiguration.class));
-        manager = new PluginConfigurationManager(project);
+        manager = new PluginConfigurationManager(project, Runnable::run);
     }
 
     @Test
