@@ -28,9 +28,9 @@ public class HttpJarDownloaderTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        server = HttpServer.create(new InetSocketAddress(0), 0);
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.start();
-        baseUrl = "http://localhost:" + server.getAddress().getPort();
+        baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
         downloader = new HttpJarDownloader();
     }
 
@@ -144,7 +144,7 @@ public class HttpJarDownloaderTest {
                 exchange.getResponseBody().close();
             });
             targetServer.start();
-            String redirectTarget = "http://127.0.0.1:" + targetServer.getAddress().getPort() + "/target";
+            String redirectTarget = "http://localhost:" + targetServer.getAddress().getPort() + "/target";
 
             server.createContext("/redirect", exchange -> {
                 exchange.getResponseHeaders().add("Location", redirectTarget);

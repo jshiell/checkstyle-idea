@@ -46,7 +46,7 @@ public class HTTPURLConfigurationLocationTest {
 
     @BeforeEach
     public void startHttpServer() throws IOException {
-        httpServer = HttpServer.create(new InetSocketAddress(0), 0);
+        httpServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         httpServer.createContext("/", new TestHandler());
         httpServer.setExecutor(null);
         httpServer.start();
@@ -112,7 +112,7 @@ public class HTTPURLConfigurationLocationTest {
     public void cachedContentExpiresOnceTheCacheTtlElapses() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
 
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
         location.resolveFile(getClass().getClassLoader());
 
         assertThat("a call within the TTL should be served from cache", requestsTo("/valid"), is(1));
@@ -126,7 +126,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void staleCachedContentIsServedWhenTheServerIsUnreachable() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         location.failConnectionsWith(new ConnectException("simulated network outage"));
         location.advanceBy((CONTENT_CACHE_SECONDS * ONE_SECOND) + 1);
@@ -137,7 +137,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void staleCachedContentIsServedWhileWithinTheFailureCooldownPeriod() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         location.failConnectionsWith(new ConnectException("simulated network outage"));
         location.advanceBy((CONTENT_CACHE_SECONDS * ONE_SECOND) + 1);
@@ -152,7 +152,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void aMissingRemoteFileThrowsEvenWhenContentIsCached() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/vanishing");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         configurationDeleted = true;
         location.advanceBy((CONTENT_CACHE_SECONDS * ONE_SECOND) + 1);
@@ -214,7 +214,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void aRejectedLocationChangeLeavesTheCachedContentIntact() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         assertThrows(IllegalArgumentException.class, () -> location.setLocation(""));
         location.resolveFile(getClass().getClassLoader());
@@ -225,7 +225,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void reapplyingTheSameLocationLeavesTheCachedContentIntact() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         location.setLocation(urlOf("/valid"));
         location.resolveFile(getClass().getClassLoader());
@@ -236,7 +236,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void resettingALocationForcesARevalidation() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/revalidated");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A revalidated response"));
 
         location.reset();
 
@@ -248,7 +248,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void resettingALocationBypassesTheFailureCooldown() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         location.failConnectionsWith(new ConnectException("simulated network outage"));
         location.advanceBy((CONTENT_CACHE_SECONDS * ONE_SECOND) + 1);
@@ -265,7 +265,7 @@ public class HTTPURLConfigurationLocationTest {
     @Test
     public void goingStaleNotifiesTheUserOncePerOutage() throws IOException {
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         location.failConnectionsWith(new ConnectException("simulated network outage"));
         location.advanceBy((CONTENT_CACHE_SECONDS * ONE_SECOND) + 1);
@@ -284,7 +284,7 @@ public class HTTPURLConfigurationLocationTest {
     public void aLocationThatRecoversNotifiesAgainIfItGoesStaleOnceMore() throws IOException {
         final ConnectException outage = new ConnectException("simulated network outage");
         final FakeClockLocation location = aFakeClockLocationWithPath("/valid");
-        location.resolveFile(getClass().getClassLoader());
+        assertThat(toString(location.resolveFile(getClass().getClassLoader())), is("A test response"));
 
         location.failConnectionsWith(outage);
         location.advanceBy((CONTENT_CACHE_SECONDS * ONE_SECOND) + 1);
@@ -314,7 +314,7 @@ public class HTTPURLConfigurationLocationTest {
     private HTTPURLConfigurationLocation aLocationWithPath(final String path) {
         final HTTPURLConfigurationLocation location = new HTTPURLConfigurationLocation(TestHelper.mockProject(), UUID.randomUUID().toString());
         location.setDescription("aTestLocation");
-        location.setLocation(format("http://localhost:%s%s", serverPort, path));
+        location.setLocation(format("http://127.0.0.1:%s%s", serverPort, path));
         return location;
     }
 
@@ -328,14 +328,14 @@ public class HTTPURLConfigurationLocationTest {
 
     @NotNull
     private String urlOf(final String path) {
-        return format("http://localhost:%s%s", serverPort, path);
+        return format("http://127.0.0.1:%s%s", serverPort, path);
     }
 
     @NotNull
     private HTTPURLConfigurationLocation aTimingOutLocation() {
         final TimingOutHTTPURLConfigurationLocation location = new TimingOutHTTPURLConfigurationLocation();
         location.setDescription("aTimingOutTestLocation");
-        location.setLocation(format("http://localhost:%s%s", serverPort, "/delayed"));
+        location.setLocation(format("http://127.0.0.1:%s%s", serverPort, "/delayed"));
         location.setNamedScope(TestHelper.NAMED_SCOPE);
         return location;
     }
@@ -392,7 +392,7 @@ public class HTTPURLConfigurationLocationTest {
             case "/redirect":
                 response = "A redirect";
                 status = 301;
-                exch.getResponseHeaders().add("Location", format("http://localhost:%s/valid", serverPort));
+                exch.getResponseHeaders().add("Location", format("http://127.0.0.1:%s/valid", serverPort));
                 break;
             default:
                 response = "";

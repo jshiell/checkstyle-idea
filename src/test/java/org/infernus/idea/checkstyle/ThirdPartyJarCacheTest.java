@@ -30,9 +30,9 @@ class ThirdPartyJarCacheTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        server = HttpServer.create(new InetSocketAddress(0), 0);
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.start();
-        baseUrl = "http://localhost:" + server.getAddress().getPort();
+        baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
     @AfterEach
