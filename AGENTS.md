@@ -11,7 +11,7 @@ IntelliJ IDEA plugin providing real-time Checkstyle feedback. Java, JDK 21, Grad
 ./gradlew runIde             # Launch sandbox IDEA with plugin
 ./gradlew buildPlugin        # Build distributable ZIP
 ./gradlew publishPlugin      # Publish (needs JETBRAINS_PLUGIN_REPO_TOKEN)
-./gradlew csaccessTest_cs_13.0.0  # Test specific Checkstyle version
+./gradlew xtest_13_0_0       # Test specific Checkstyle version
 ```
 
 ### Gradle DMG/hdiutil: fixed for build/test/buildPlugin/runIde; verifyPlugin is the one exception
