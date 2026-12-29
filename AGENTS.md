@@ -132,7 +132,9 @@ never finishes. Three `MavenCheckstyleConfiguratorTest` tests (`[with Maven-bund
 `afterImportImportSettingsFromMavenIsEnabledUpdatesConfigLocations` and the two `...CustomMavenProperty...`
 ones. Results alternate between runs because Gradle runs previously failed classes first: the class passes when it
 runs alone or before other platform tests, and fails after one. Delete `build/test-results` to reproduce; a green
-run after a red one proves nothing. Run the full gate in a terminal outside `nono`. Do not suggest granting read on
+run after a red one proves nothing. Run the full gate in a terminal outside `nono`, with
+`./gradlew --stop && ./gradlew build`: a daemon started inside `nono` is reused from any terminal and keeps the
+tests sandboxed (the log then shows `/Users: Operation not permitted`). Do not suggest granting read on
 the home folder: the grant is recursive and exposes credentials.
 
 **Services:** Registered in `plugin.xml`, accessed via `project.getService(...)`. Key: `CheckstyleProjectService`, `StaticScanner`.
